@@ -662,10 +662,25 @@ def _get_hipcc_include_dirs():
 
     include_paths = matches.group(1).splitlines()
 
+    # The compilers add the header directories of their own clang. Passing
+    # those of hipcc's clang to hiprtc as well breaks the C++ standard headers
+    # when the two are different copies, e.g., the core and devel ROCm Python
+    # packages.
     return tuple(
         include_path.strip()
-        for include_path in include_paths if include_path.strip()
+        for include_path in include_paths
+        if include_path.strip() and
+        not _is_clang_resource_include_dir(include_path.strip())
     )
+
+
+def _is_clang_resource_include_dir(path: str) -> bool:
+    # <llvm>/lib/clang/<version>/include, and its cuda_wrappers subdirectory
+    parts = os.path.normpath(path).replace('\\', '/').split('/')
+    if parts[-1] == 'cuda_wrappers':
+        parts = parts[:-1]
+    return (len(parts) >= 4 and parts[-1] == 'include' and
+            parts[-3] == 'clang' and parts[-4] == 'lib')
 
 
 _win32_dll_directories: list[Any] = []
