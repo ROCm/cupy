@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import json
 from distutils import ccompiler
 from distutils import sysconfig
 import logging
@@ -535,6 +536,14 @@ def prepare_wheel_libs(ctx: Context):
         files_to_copy.append(
             (ctx.wheel_metadata_path, os.path.join(data_dir, '_wheel.json')))
 
+    # ROCm Python packages to load the ROCm libraries from at run time
+    rocm_sdk_json = []
+    rocm_sdk_version = build.get_rocm_sdk_version() if ctx.use_hip else None
+    if rocm_sdk_version is not None:
+        rocm_sdk_json.append(os.path.join(data_dir, '_rocm_sdk.json'))
+        with open(rocm_sdk_json[0], 'w') as f:
+            json.dump({'version': rocm_sdk_version}, f)
+
     # Copy
     for srcpath, dstpath in files_to_copy:
         # Note: symlink is resolved by shutil.copy2.
@@ -544,7 +553,7 @@ def prepare_wheel_libs(ctx: Context):
             os.makedirs(dirpath)
         shutil.copy2(srcpath, dstpath)
 
-    package_files = [x[1] for x in files_to_copy] + [
+    package_files = [x[1] for x in files_to_copy] + rocm_sdk_json + [
         'cupy/.data/_depends.json',
     ]
     return [os.path.relpath(f, 'cupy') for f in package_files]

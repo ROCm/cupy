@@ -78,7 +78,16 @@ optional_dependencies = {
         "mpmath",
     ],
 }
-if not ctx.use_hip:
+if ctx.use_hip:
+    rocm_sdk_version = cupy_builder.install_build.get_rocm_sdk_version()
+    if rocm_sdk_version is not None:
+        # Built against the ROCm Python packages, which provide the ROCm
+        # libraries at run time.
+        rocm_major, rocm_minor = map(int, rocm_sdk_version.split('.')[:2])
+        dependencies.append(
+            f"rocm[libraries,device]>={rocm_major}.{rocm_minor},"
+            f"<{rocm_major}.{rocm_minor + 1}")
+else:
     dependencies.append("cuda-pathfinder>=1.3.4,==1.*")
     if not ctx.use_stub:
         cuda_major = ctx.features["cuda"].get_version() // 1000

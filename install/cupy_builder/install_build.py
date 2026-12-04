@@ -65,6 +65,20 @@ def get_rocm_path():
     return _rocm_path
 
 
+def get_rocm_sdk_version() -> str | None:
+    """Returns the version of the ROCm Python packages built against.
+
+    Returns None when the ROCm in use is not from the ROCm Python packages
+    (TheRock), e.g., a system installation in /opt/rocm.
+    """
+    rocm_path = get_rocm_path()
+    if not rocm_path or not os.path.basename(
+            os.path.realpath(rocm_path)).startswith('_rocm_sdk_'):
+        return None
+    with open(os.path.join(rocm_path, '.info', 'version')) as f:
+        return f.read().strip()
+
+
 def _get_rocm_sdk_path():
     # With the ROCm Python packages (TheRock), `hipcc` on PATH is a
     # console-script launcher outside the ROCm tree, so ask `hipconfig` for
