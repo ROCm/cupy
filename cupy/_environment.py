@@ -218,10 +218,11 @@ def _get_rocm_path():
     if os.path.exists(rocm_path):
         return rocm_path
 
-    if _PLATFORM_WIN32:
-        # On Windows, ROCm is installed from Python packages (TheRock), where
-        # `hipcc` on PATH is a console-script launcher outside the ROCm tree.
-        return _get_win32_rocm_path()
+    # The ROCm Python packages (TheRock), where `hipcc` on PATH is a
+    # console-script launcher outside the ROCm tree.
+    rocm_path = _get_rocm_sdk_path()
+    if rocm_path is not None or _PLATFORM_WIN32:
+        return rocm_path
 
     # Resolve hipcc symlinks (distros expose /usr/bin/hipcc ->
     # /opt/rocm-X.Y/bin/hipcc via update-alternatives).
@@ -237,18 +238,26 @@ def _get_rocm_path():
     return None
 
 
-def _get_win32_rocm_path():
+def _get_rocm_sdk_path():
     # `hipconfig` is a console script of the ROCm Python packages; also look
     # next to the running interpreter, which works without activating the
-    # environment.
-    hipconfig = (shutil.which('hipconfig') or
-                 shutil.which('hipconfig', path=sysconfig.get_path('scripts')))
+    # environment. It reports the devel root when `rocm[devel]` is installed,
+    # and the core package otherwise. On Linux, only the interpreter's own
+    # scripts directory is searched, so that a system ROCm is still found
+    # through `hipcc` as before.
+    scripts = sysconfig.get_path('scripts')
+    if _PLATFORM_WIN32:
+        hipconfig = (shutil.which('hipconfig') or
+                     shutil.which('hipconfig', path=scripts))
+    else:
+        hipconfig = shutil.which('hipconfig', path=scripts)
     if hipconfig is None:
         return None
     try:
         out = subprocess.check_output(
             [hipconfig, '--rocmpath'], universal_newlines=True,
-            creationflags=subprocess.CREATE_NO_WINDOW)
+            stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     except (OSError, subprocess.CalledProcessError):
         return None
     rocm_path = out.strip()
@@ -630,9 +639,7 @@ You can install the library by:
 
 @functools.cache
 def _get_hipcc_include_dirs():
-    hipcc = "hipcc"
-    if _PLATFORM_WIN32:
-        hipcc = get_hipcc_path() or hipcc
+    hipcc = get_hipcc_path() or "hipcc"
     cmd = [hipcc, "-x", "hip", "-E", "-v", os.devnull]
     proc = subprocess.run(cmd, stdout=subprocess.DEVNULL,
                           stderr=subprocess.PIPE, text=True)

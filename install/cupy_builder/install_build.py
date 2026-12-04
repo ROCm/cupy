@@ -60,24 +60,29 @@ def get_rocm_path():
         return _rocm_path
 
     _rocm_path = os.environ.get('ROCM_HOME', '')
-    if PLATFORM_WIN32 and not _rocm_path:
-        _rocm_path = _get_win32_rocm_path()
+    if not _rocm_path:
+        _rocm_path = _get_rocm_sdk_path()
     return _rocm_path
 
 
-def _get_win32_rocm_path():
-    # On Windows, ROCm is installed from Python packages (TheRock), where
-    # `hipcc` on PATH is a console-script launcher outside the ROCm tree, so
-    # ask `hipconfig` for the root instead. It is a console script, so also
-    # look next to the running interpreter, which works without activating
-    # the environment.
-    hipconfig = (shutil.which('hipconfig') or
-                 shutil.which('hipconfig', path=sysconfig.get_path('scripts')))
+def _get_rocm_sdk_path():
+    # With the ROCm Python packages (TheRock), `hipcc` on PATH is a
+    # console-script launcher outside the ROCm tree, so ask `hipconfig` for
+    # the root instead. It is a console script, so also look next to the
+    # running interpreter, which works without activating the environment.
+    # On Linux, only the interpreter's own scripts directory is searched.
+    scripts = sysconfig.get_path('scripts')
+    if PLATFORM_WIN32:
+        hipconfig = (shutil.which('hipconfig') or
+                     shutil.which('hipconfig', path=scripts))
+    else:
+        hipconfig = shutil.which('hipconfig', path=scripts)
     if hipconfig is None:
         return ''
     try:
         out = subprocess.check_output(
-            [hipconfig, '--rocmpath'], universal_newlines=True)
+            [hipconfig, '--rocmpath'], universal_newlines=True,
+            stderr=subprocess.DEVNULL)
     except (OSError, subprocess.CalledProcessError):
         return ''
     rocm_path = out.strip()
