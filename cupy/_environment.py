@@ -293,6 +293,11 @@ def _setup_win32_dll_directory():
     # Setup DLL directory to load CUDA Toolkit libs and shared libraries
     # added during the build process.
     if sys.platform.startswith('win32'):
+        depends = _get_json_data('_depends.json')
+        if depends is not None and _is_win32_hip_build(depends):
+            # ROCm DLLs are set up by _setup_win32_hip_dll_directory().
+            return
+
         # see _can_attempt_preload()
         config = get_preload_config()
         is_conda = (config is not None and (config['packaging'] == 'conda'))
