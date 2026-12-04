@@ -703,6 +703,40 @@ def _setup_win32_hip_dll_directory():
         _win32_dll_directories.append(os.add_dll_directory(bin_path))
 
 
+# ROCm libraries that the extension modules link to, by their names in the
+# ROCm Python packages. The rocBLAS, rocSOLVER, rocSPARSE, rocFFT and rocRAND
+# libraries are loaded as dependencies of their hip* counterparts. Libraries
+# that do not exist on Windows are skipped there.
+_rocm_sdk_preload_libs = (
+    'amdhip64', 'hiprtc', 'hipblas', 'hipfft', 'hiprand', 'hipsparse',
+    'roctx64', 'roctracer64', 'rccl',
+)
+
+
+def _setup_rocm_sdk():
+    """Loads the ROCm libraries from the ROCm Python packages.
+
+    A build against the ROCm Python packages (TheRock) records their version
+    in ``_rocm_sdk.json``. Its extension modules cannot find the ROCm
+    libraries in the packages by themselves, so they are loaded before the
+    first extension module is imported. Other builds are unaffected.
+    """
+    config = _get_json_data('_rocm_sdk.json')
+    if config is None:
+        return
+    import rocm_sdk
+    if _PLATFORM_WIN32:
+        # The DLLs are split between the core and libraries packages.
+        dirs = {str(path.parent) for path in rocm_sdk.find_libraries(
+            *_rocm_sdk_preload_libs)}
+        for path in sorted(dirs):
+            _win32_dll_directories.append(os.add_dll_directory(path))
+    major, minor = config['version'].split('.')[:2]
+    rocm_sdk.initialize_process(
+        preload_shortnames=list(_rocm_sdk_preload_libs),
+        check_version=f'{major}.{minor}.*')
+
+
 def _detect_duplicate_installation():
     # List of CuPy packages that cannot co-exist.
     # Outdated ones can be removed once we drop support for Python version
