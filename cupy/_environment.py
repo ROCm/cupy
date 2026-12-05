@@ -640,7 +640,9 @@ You can install the library by:
 @functools.cache
 def _get_hipcc_include_dirs():
     hipcc = get_hipcc_path() or "hipcc"
-    cmd = [hipcc, "-x", "hip", "-E", "-v", os.devnull]
+    # Only the include search list is needed, which does not depend on the
+    # device library (absent from the ROCm Python packages without devel).
+    cmd = [hipcc, "-nogpulib", "-x", "hip", "-E", "-v", os.devnull]
     proc = subprocess.run(cmd, stdout=subprocess.DEVNULL,
                           stderr=subprocess.PIPE, text=True)
 
