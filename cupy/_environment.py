@@ -801,7 +801,7 @@ def _detect_duplicate_installation():
             pass
     # ROCm packages for any ROCm version, named cupy-rocm-<major>-<minor>.
     for dist in importlib.metadata.distributions():
-        name = re.sub(r'[-_.]+', '-', dist.metadata['Name'] or '').lower()
+        name = re.sub(r'[-_.]+', '-', dist.metadata.get('Name', '')).lower()
         if (re.fullmatch(r'cupy-rocm-[0-9]+-[0-9]+', name) and
                 name not in cupy_installed):
             cupy_installed.append(name)
