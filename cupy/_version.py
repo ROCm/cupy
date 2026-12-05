@@ -1,3 +1,3 @@
 from __future__ import annotations
 
-__version__ = '14.2.0+rocm10.2.0'
+__version__ = '14.2.0'
