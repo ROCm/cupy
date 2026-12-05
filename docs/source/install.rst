@@ -462,20 +462,15 @@ Installing Binary Packages
    We are currently working on improving packaging to improve this situation. Follow `#8607 <https://github.com/cupy/cupy/issues/8607>`_ for the latest status.
 
 Wheels of this release for ROCm 10.2 (``cupy-rocm-10-2``) are available for Linux (x86_64) and Windows (x86_64) and Python 3.10 to 3.14 from the `ROCm/cupy release v14.2.0+rocm10.2.0 <https://github.com/ROCm/cupy/releases/tag/v14.2.0%2Brocm10.2.0>`_.
-They need no system ROCm installation: they install the ROCm 10.2 Python packages built by `TheRock <https://github.com/ROCm/TheRock>`_, including the device libraries for the GPU in the machine, from AMD's package index.
+They need no system ROCm installation: they install the ROCm 10.2 Python packages built by `TheRock <https://github.com/ROCm/TheRock>`_ from AMD's package index.
+Install them together with the ROCm development package, which provides the rocThrust and hipCUB headers that kernels are compiled with at run time, and the device libraries for your GPU (replace ``gfx942`` with the ISA name of your GPU, e.g., ``gfx90a``, ``gfx1100`` or ``gfx1201``)::
 
-::
-
-  $ pip install cupy-rocm-10-2==14.2.0+rocm10.2.0 \
+  $ pip install cupy-rocm-10-2==14.2.0+rocm10.2.0 "rocm[devel,device-gfx942]==10.2.*" \
       --find-links https://github.com/ROCm/cupy/releases/expanded_assets/v14.2.0%2Brocm10.2.0 \
       --extra-index-url https://stable.repo.amd.com/rocm/whl-next/
 
 Pin the exact version as above, so that pip does not pick a package of the same name from another index.
-Kernels are compiled at run time with hiprtc and the ``hipcc`` of the ROCm core package.
-CUB-accelerated routines (``CUPY_ACCELERATORS=cub``) and the ``cupyx.jit.cub`` and ``cupyx.jit.thrust`` modules need the hipCUB and rocThrust headers in addition, which come with the ROCm development package::
-
-  $ pip install "rocm[devel]==10.2.*" --extra-index-url https://stable.repo.amd.com/rocm/whl-next/
-  $ rocm-sdk init
+The ROCm development package is expanded into the Python environment (about 7 GB) the first time CuPy compiles a kernel, or explicitly with ``rocm-sdk init``.
 
 
 Building CuPy for ROCm From Source
