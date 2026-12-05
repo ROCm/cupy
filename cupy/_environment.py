@@ -765,7 +765,6 @@ def _detect_duplicate_installation():
         'cupy-rocm-7-0',
         'cupy-rocm-7-1',
         'cupy-rocm-7-14',
-        'cupy-rocm-10-2',
 
         # EOL - latest Python supported: 3.13
         'cupy-cuda11x',
@@ -797,6 +796,12 @@ def _detect_duplicate_installation():
             cupy_installed.append(k)
         except importlib.metadata.PackageNotFoundError:
             pass
+    # ROCm packages for any ROCm version, named cupy-rocm-<major>-<minor>.
+    for dist in importlib.metadata.distributions():
+        name = re.sub(r'[-_.]+', '-', dist.metadata['Name'] or '').lower()
+        if (re.fullmatch(r'cupy-rocm-[0-9]+-[0-9]+', name) and
+                name not in cupy_installed):
+            cupy_installed.append(name)
 
     if 1 < len(cupy_installed):
         cupy_packages_list = ', '.join(sorted(cupy_installed))
