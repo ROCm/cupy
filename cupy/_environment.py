@@ -219,10 +219,13 @@ def _get_rocm_path():
         return rocm_path
 
     # The ROCm Python packages (TheRock), where `hipcc` on PATH is a
-    # console-script launcher outside the ROCm tree.
-    rocm_path = _get_rocm_sdk_path()
-    if rocm_path is not None or _PLATFORM_WIN32:
-        return rocm_path
+    # console-script launcher outside the ROCm tree. On Linux, only for a
+    # build against them, so that a build against a system ROCm finds it as
+    # before even where the packages are installed too.
+    if _PLATFORM_WIN32 or _get_json_data('_rocm_sdk.json') is not None:
+        rocm_path = _get_rocm_sdk_path()
+        if rocm_path is not None or _PLATFORM_WIN32:
+            return rocm_path
 
     # Resolve hipcc symlinks (distros expose /usr/bin/hipcc ->
     # /opt/rocm-X.Y/bin/hipcc via update-alternatives).
