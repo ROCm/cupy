@@ -536,13 +536,16 @@ def prepare_wheel_libs(ctx: Context):
         files_to_copy.append(
             (ctx.wheel_metadata_path, os.path.join(data_dir, '_wheel.json')))
 
-    # ROCm Python packages to load the ROCm libraries from at run time
-    rocm_sdk_json = []
+    # ROCm Python packages to load the ROCm libraries from at run time, and
+    # the headers of their development package that kernels need
+    rocm_sdk_files = []
     rocm_sdk_version = build.get_rocm_sdk_version() if ctx.use_hip else None
     if rocm_sdk_version is not None:
-        rocm_sdk_json.append(os.path.join(data_dir, '_rocm_sdk.json'))
-        with open(rocm_sdk_json[0], 'w') as f:
+        rocm_sdk_files.append(os.path.join(data_dir, '_rocm_sdk.json'))
+        with open(rocm_sdk_files[0], 'w') as f:
             json.dump({'version': rocm_sdk_version}, f)
+        rocm_sdk_files += _copy_rocm_sdk_headers(
+            build.get_rocm_path(), os.path.join(data_dir, 'rocm'))
 
     # Copy
     for srcpath, dstpath in files_to_copy:
@@ -553,10 +556,48 @@ def prepare_wheel_libs(ctx: Context):
             os.makedirs(dirpath)
         shutil.copy2(srcpath, dstpath)
 
-    package_files = [x[1] for x in files_to_copy] + rocm_sdk_json + [
+    package_files = [x[1] for x in files_to_copy] + rocm_sdk_files + [
         'cupy/.data/_depends.json',
     ]
     return [os.path.relpath(f, 'cupy') for f in package_files]
+
+
+# ROCm headers included by kernels compiled at run time, as (component,
+# directory under `include`): rocThrust (through `cupy/complex.cuh`), hipCUB
+# (CUB reductions and `cupyx.jit.cub`), and rocPRIM, which both include.
+_rocm_sdk_headers = (
+    ('rocthrust', 'thrust'),
+    ('rocprim', 'rocprim'),
+    ('hipcub', 'hipcub'),
+)
+
+
+def _copy_rocm_sdk_headers(rocm_path: str, dst_dir: str) -> list[str]:
+    """Copies the ROCm headers needed at run time and their licenses.
+
+    The ROCm Python packages carry these headers only in the development
+    package. Each component goes to `<dst_dir>/<component>`, with its headers
+    under `include` and its license files from `share/doc/<component>`.
+    Returns the list of copied files.
+    """
+    copied = []
+    for component, name in _rocm_sdk_headers:
+        print(f'Copying ROCm headers for wheel: {component}')
+        shutil.copytree(
+            os.path.join(rocm_path, 'include', name),
+            os.path.join(dst_dir, component, 'include', name),
+            copy_function=lambda src, dst: copied.append(
+                shutil.copy2(src, dst)))
+        doc_dir = os.path.join(rocm_path, 'share', 'doc', component)
+        licenses = [
+            f for f in sorted(os.listdir(doc_dir))
+            if os.path.isfile(os.path.join(doc_dir, f))]
+        if not licenses:
+            raise RuntimeError(f'License files not found in {doc_dir}')
+        for f in licenses:
+            copied.append(shutil.copy2(
+                os.path.join(doc_dir, f), os.path.join(dst_dir, component)))
+    return copied
 
 
 def get_ext_modules(use_cython: bool, ctx: Context):

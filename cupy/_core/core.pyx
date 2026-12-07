@@ -15,6 +15,7 @@ from cupy._core._kernel import ElementwiseKernel
 from cupy._core._ufuncs import elementwise_copy
 from cupy._core import flags as _flags
 from cupy._core import syncdetect
+from cupy import _environment
 from cupy import cuda
 from cupy.cuda import memory as memory_module
 from cupy.cuda import stream as stream_mod
@@ -2513,6 +2514,12 @@ cpdef tuple _get_cccl_include_options():
             f"-I{_get_header_dir_path()}/cupy/_cccl/libcudacxx")
 
 
+cpdef tuple _get_rocm_sdk_include_options():
+    return tuple([
+        f"-I{include_dir}"
+        for include_dir in _environment._get_rocm_sdk_include_dirs()])
+
+
 cpdef str _get_header_source():
     global _header_source
     global _header_source_map
@@ -2587,6 +2594,9 @@ cpdef tuple assemble_cupy_compiler_options(tuple options):
     if not _is_hip:
         # make sure bundled CCCL is searched first
         options = (_get_cccl_include_options() + options)
+    else:
+        # make sure the bundled ROCm headers are searched first
+        options = (_get_rocm_sdk_include_options() + options)
 
     options += ('-I%s' % _get_header_dir_path(),)
 

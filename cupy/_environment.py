@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ctypes
 import functools
+import glob
 import importlib.metadata
 import json
 import os
@@ -267,6 +268,15 @@ def _get_rocm_sdk_path():
     return rocm_path if os.path.isdir(rocm_path) else None
 
 
+@functools.cache
+def _get_rocm_sdk_include_dirs() -> tuple[str, ...]:
+    # The rocThrust, rocPRIM and hipCUB headers that a build against the ROCm
+    # Python packages copies from their development package.
+    rocm_dir = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), '.data', 'rocm')
+    return tuple(sorted(glob.glob(os.path.join(rocm_dir, '*', 'include'))))
+
+
 def _get_hipcc_path():
     # TODO(leofang): Introduce an env var HIPCC?
 
@@ -292,8 +302,10 @@ def _get_cub_path():
     else:
         # the bundled CUB does not work in ROCm
         rocm_path = get_rocm_path()
-        if rocm_path is not None and os.path.isdir(
-                os.path.join(rocm_path, 'include/hipcub')):
+        if any(os.path.isdir(os.path.join(include_dir, 'hipcub'))
+               for include_dir in _get_rocm_sdk_include_dirs()) or (
+                rocm_path is not None and os.path.isdir(
+                    os.path.join(rocm_path, 'include/hipcub'))):
             # use hipCUB
             _cub_path = '<ROCm>'
         else:
