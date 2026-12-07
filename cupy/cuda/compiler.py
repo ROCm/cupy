@@ -889,12 +889,31 @@ def is_valid_kernel_name(name):
     return re.match('^[a-zA-Z_][a-zA-Z_0-9]*$', name) is not None
 
 
+def _get_hipcc_device_lib_options():
+    # The ROCm Python packages keep the device library in the LLVM tree, where
+    # hipcc does not look for it unless the development package is installed.
+    rocm_path = _environment.get_rocm_path()
+    if rocm_path is None or os.path.isdir(
+            os.path.join(rocm_path, 'amdgcn', 'bitcode')):
+        return []
+    bitcode = os.path.join(rocm_path, 'lib', 'llvm', 'amdgcn', 'bitcode')
+    if not os.path.isdir(bitcode):
+        return []
+    return ['--rocm-device-lib-path=' + bitcode]
+
+
 def _get_hipcc_command(options):
     if not _win32:
-        return ['hipcc']
+        if _environment._get_json_data('_rocm_sdk.json') is None:
+            return ['hipcc']
+        # Built against the ROCm Python packages: `hipcc` is on PATH only
+        # while their environment is activated.
+        return ([_environment.get_hipcc_path() or 'hipcc'] +
+                _get_hipcc_device_lib_options())
     # On Windows, `hipcc` on PATH may be a launcher outside the ROCm tree, and
     # hipcc compiles for gfx906 unless it is given an architecture.
     cmd = [_environment.get_hipcc_path() or 'hipcc']
+    cmd += _get_hipcc_device_lib_options()
     if ('HCC_AMDGPU_TARGET' not in os.environ and
             not any(o.startswith('--offload-arch') for o in options)):
         props = runtime.getDeviceProperties(device.get_device_id())
