@@ -82,10 +82,12 @@ if ctx.use_hip:
     rocm_sdk_version = cupy_builder.install_build.get_rocm_sdk_version()
     if rocm_sdk_version is not None:
         # Built against the ROCm Python packages, which provide the ROCm
-        # libraries at run time.
+        # libraries at run time. The headers that kernels need from the
+        # development package are in the wheel, and the device libraries are
+        # installed by naming the GPU (`rocm[device-<gfx>]`).
         rocm_major, rocm_minor = map(int, rocm_sdk_version.split('.')[:2])
         dependencies.append(
-            f"rocm[libraries,device]>={rocm_major}.{rocm_minor},"
+            f"rocm[libraries]>={rocm_major}.{rocm_minor},"
             f"<{rocm_major}.{rocm_minor + 1}")
 else:
     dependencies.append("cuda-pathfinder>=1.3.4,==1.*")

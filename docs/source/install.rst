@@ -464,15 +464,13 @@ Installing Binary Packages
 Wheels of this release built against the ROCm Python packages of `TheRock <https://github.com/ROCm/TheRock>`_ are available for Linux (x86_64) from the `ROCm/cupy releases <https://github.com/ROCm/cupy/releases>`_.
 They need no system ROCm installation.
 The release carries one set of wheels for each ROCm version ``<X>.<Y>`` it is built for, named ``cupy-rocm-<X>-<Y>`` and versioned ``<CuPy version>+rocm<X>.<Y>.amd<revision>``; each works only with the ROCm Python packages of that ROCm version.
-Download the wheel for your ROCm and Python versions, and install it together with the ROCm development package of the same ROCm version, which provides the rocThrust and hipCUB headers that kernels are compiled with at run time, and the device libraries for your GPU (replace ``gfx942`` with the ISA name of your GPU, e.g., ``gfx90a``, ``gfx1100`` or ``gfx1201``)::
+The wheels carry the rocThrust, rocPRIM and hipCUB headers that kernels are compiled with at run time, so the ROCm development package is not needed.
+Download the wheel for your ROCm and Python versions, and install it together with the device libraries for your GPU of the same ROCm version (replace ``gfx942`` with the ISA name of your GPU, e.g., ``gfx90a``, ``gfx1100`` or ``gfx1201``)::
 
   $ pip install cupy_rocm_<X>_<Y>-<CuPy version>+rocm<X>.<Y>.amd<revision>-<Python tag>-manylinux_2_28_x86_64.whl \
-      "rocm[devel,device-gfx942]==<X>.<Y>.*" --extra-index-url https://stable.repo.amd.com/rocm/whl-next/
-  $ rocm-sdk init
+      "rocm[device-gfx942]==<X>.<Y>.*" --extra-index-url https://stable.repo.amd.com/rocm/whl-next/
 
-With the development package and the device libraries for one GPU, the ROCm packages take about 9 GB in the Python environment.
-The development package is unpacked when it is first used; ``rocm-sdk init`` does that once after installing.
-Without it, the unpacking happens silently during the first ``import cupy``.
+With the device libraries for one GPU, the ROCm packages take about 6 GB in the Python environment.
 
 
 Building CuPy for ROCm From Source
