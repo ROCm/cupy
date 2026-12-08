@@ -902,22 +902,29 @@ def _get_hipcc_device_lib_options():
     return ['--rocm-device-lib-path=' + bitcode]
 
 
+def _get_hipcc_offload_arch_options(options):
+    if ('HCC_AMDGPU_TARGET' in os.environ or
+            any(o.startswith('--offload-arch') for o in options)):
+        return []
+    props = runtime.getDeviceProperties(device.get_device_id())
+    return ['--offload-arch=' + props['gcnArchName'].decode()]
+
+
 def _get_hipcc_command(options):
     if not _win32:
         if _environment._get_json_data('_rocm_sdk.json') is None:
             return ['hipcc']
         # Built against the ROCm Python packages: `hipcc` is on PATH only
-        # while their environment is activated.
+        # while their environment is activated, and it detects the GPU with a
+        # Python script, so without python3 on PATH it compiles for gfx906.
         return ([_environment.get_hipcc_path() or 'hipcc'] +
-                _get_hipcc_device_lib_options())
+                _get_hipcc_device_lib_options() +
+                _get_hipcc_offload_arch_options(options))
     # On Windows, `hipcc` on PATH may be a launcher outside the ROCm tree, and
     # hipcc compiles for gfx906 unless it is given an architecture.
     cmd = [_environment.get_hipcc_path() or 'hipcc']
     cmd += _get_hipcc_device_lib_options()
-    if ('HCC_AMDGPU_TARGET' not in os.environ and
-            not any(o.startswith('--offload-arch') for o in options)):
-        props = runtime.getDeviceProperties(device.get_device_id())
-        cmd.append('--offload-arch=' + props['gcnArchName'].decode())
+    cmd += _get_hipcc_offload_arch_options(options)
     return cmd
 
 
