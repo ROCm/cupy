@@ -353,7 +353,8 @@ cpdef inline tuple _can_use_cub_block_reduction(
         if _cub_path is None:
             return None
     else:
-        if _hipcc_path is None:
+        # hipcc also needs the system C/C++ headers.
+        if _hipcc_path is None or _environment._hipcc_include_probe() is None:
             return None
 
     # Use naive kernel for very small reductions (see threshold docs)

@@ -472,6 +472,9 @@ class TestRaw:
 
         if cupy.cuda.runtime.is_hip and jitify:
             pytest.skip('Jitify does not support ROCm/HIP')
+        if (backend == 'nvcc' and cupy.cuda.runtime.is_hip and
+                cupy._environment._hipcc_include_probe() is None):
+            pytest.skip('hipcc needs a system C++ compiler')
 
         kern = cupy.RawKernel(
             _test_source1, 'test_sum',

@@ -1059,7 +1059,9 @@ def _compile_with_cache_hip(source, options, arch, extra_source,
     # hiprtc doesn't always include the correct include dirs, so we always
     # query hipcc to get them. hipcc itself uses them by default, and on
     # Windows, where they contain spaces, hipcc.exe would split them.
-    if backend == 'hiprtc' or not _win32:
+    if backend == 'hiprtc':
+        options += _environment._get_hiprtc_include_options()
+    elif not _win32:
         options += tuple(
             f"-I{include_dir}"
             for include_dir in _environment._get_hipcc_include_dirs()

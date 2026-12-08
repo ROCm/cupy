@@ -352,6 +352,10 @@ class TestCubReduction:
 
     @pytest.fixture(autouse=True)
     def setUp(self, backend):
+        if (backend == 'block' and cupy.cuda.runtime.is_hip and
+                cupy._environment._hipcc_include_probe() is None):
+            pytest.skip(
+                'CUB block reductions need hipcc and a system C++ compiler')
         self.old_routine_accelerators = _acc.get_routine_accelerators()
         self.old_reduction_accelerators = _acc.get_reduction_accelerators()
         if backend == 'device':

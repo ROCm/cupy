@@ -653,29 +653,28 @@ You can install the library by:
 
 
 @functools.cache
-def _get_hipcc_include_dirs():
+def _hipcc_include_probe() -> tuple[str, ...] | None:
+    # Returns hipcc's include search list, or None when hipcc cannot run its
+    # preprocessor, e.g., on a system with no C/C++ standard library headers.
     hipcc = get_hipcc_path() or "hipcc"
     # Only the include search list is needed, which does not depend on the
     # device library (absent from the ROCm Python packages without devel).
     cmd = [hipcc, "-nogpulib", "-x", "hip", "-E", "-v", os.devnull]
-    proc = subprocess.run(cmd, stdout=subprocess.DEVNULL,
-                          stderr=subprocess.PIPE, text=True)
-
+    try:
+        proc = subprocess.run(cmd, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.PIPE, text=True)
+    except OSError:
+        return None
     if proc.returncode != 0:
-        raise RuntimeError(f"Subprocess command '{proc}' failed.")
+        return None
 
     matches = re.search(
         r"#include <\.\.\.> search starts here:\n(.*?)\nEnd of search list.",
         proc.stderr,
         re.S,
     )
-
     if matches is None:
-        raise RuntimeError(
-            f"Could not find any hipcc default include directories using "
-            f"command: '{cmd}'. Possible errors are changed "
-            f"hipcc output format, or hipcc was not found."
-        )
+        return None
 
     include_paths = matches.group(1).splitlines()
 
@@ -689,6 +688,39 @@ def _get_hipcc_include_dirs():
         if include_path.strip() and
         not _is_clang_resource_include_dir(include_path.strip())
     )
+
+
+_hipcc_include_probe_failed = (
+    'Could not find the default include directories of hipcc. hipcc needs '
+    'the system C/C++ headers (install g++ or gcc-c++).')
+
+
+@functools.cache
+def _get_hipcc_include_dirs() -> tuple[str, ...]:
+    include_dirs = _hipcc_include_probe()
+    if include_dirs is None:
+        raise RuntimeError(_hipcc_include_probe_failed)
+    return include_dirs
+
+
+@functools.cache
+def _get_hiprtc_include_options() -> tuple[str, ...]:
+    include_dirs = _hipcc_include_probe()
+    if include_dirs is not None:
+        return tuple(f"-I{include_dir}" for include_dir in include_dirs)
+    if _PLATFORM_WIN32:
+        raise RuntimeError(_hipcc_include_probe_failed)
+    # No system C++ standard library: use the libc++ headers of the ROCm LLVM.
+    # Without -stdlib=libc++, hiprtc searches them after its builtin headers
+    # and /usr/include, where they do not work. libc++'s <cassert> needs a C
+    # library assert.h, which CuPy supplies.
+    rocm_path = get_rocm_path()
+    if rocm_path is None or not os.path.isdir(os.path.join(
+            rocm_path, 'lib', 'llvm', 'include', 'c++', 'v1')):
+        raise RuntimeError(_hipcc_include_probe_failed)
+    libc = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        '_core', 'include', 'cupy', '_hiprtc_libc')
+    return ('-stdlib=libc++', f'-I{libc}')
 
 
 def _is_clang_resource_include_dir(path: str) -> bool:
