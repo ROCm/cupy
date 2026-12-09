@@ -1,9 +1,16 @@
 from __future__ import annotations
 
+import pytest
+
 import cupy
 from cupy import testing
 from cupy_backends.cuda.api import runtime
 from cupyx import jit
+
+
+pytestmark = pytest.mark.skipif(
+    runtime.is_hip and cupy._environment._hipcc_include_probe() is None,
+    reason='hipcc needs a system C++ compiler')
 
 
 class TestCubWarpReduce:

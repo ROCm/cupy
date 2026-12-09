@@ -13,6 +13,7 @@ import types
 
 import numpy
 
+from cupy import _environment
 from cupy.exceptions import ComplexWarning
 from cupy_backends.cuda.api import runtime
 from cupy._core._codeblock import CodeBlock, _CodeType
@@ -176,6 +177,12 @@ class Generated:
         # workaround for hipRTC: as of ROCm 4.1.0 hipRTC still does not
         # recognize "-D", so we have to compile using hipcc...
         self.backend = 'nvcc' if runtime.is_hip else 'nvrtc'
+        # hipcc needs a system C++ compiler, hipRTC does not. hipRTC then uses
+        # libc++, whose std::tuple assignment is device code only in C++20.
+        if runtime.is_hip and _environment._hipcc_include_probe() is None:
+            self.backend = 'nvrtc'
+            self.options = ('-DCUPY_JIT_MODE', '--std=c++20',
+                            '-DCUB_DISABLE_BF16_SUPPORT',)
         # workaround for CUB/libcudacxx headers: they can be compiled by NVRTC
         # but they need Jitify; Thrust headers can only be compiled by NVCC
         # for now. We keep Jitify off by default to reduce overhead.

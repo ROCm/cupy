@@ -80,6 +80,7 @@ namespace STD = thrust;
 #else
 #if defined(__HIPCC_RTC__) || defined(__HIPCC__)
 #include <tuple>
+#include <utility>
 #endif
 #include <cupy/cuda_workaround.h>
 namespace STD = std;

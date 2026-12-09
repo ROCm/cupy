@@ -472,7 +472,7 @@ Download the wheel for your ROCm and Python versions, and install it together wi
 
 With the device libraries for one GPU, the ROCm packages take about 6 GB in the Python environment.
 
-Without a system C++ compiler, CuPy still compiles kernels, but CUB block reductions use the regular kernels and ``RawKernel(..., backend='nvcc')`` (hipcc) is unavailable; installing ``g++`` (Debian, Ubuntu) or ``gcc-c++`` (RHEL and derivatives) enables both.
+Without a system C++ compiler, CuPy still compiles kernels, but CUB block reductions use the regular kernels, and ``RawKernel(..., backend='nvcc')`` (hipcc) and ``cupyx.jit`` kernels that use ``cupyx.jit.cub`` or ``cupyx.jit.thrust`` are unavailable; installing ``g++`` (Debian, Ubuntu) or ``gcc-c++`` (RHEL and derivatives) enables them.
 
 
 Building CuPy for ROCm From Source
