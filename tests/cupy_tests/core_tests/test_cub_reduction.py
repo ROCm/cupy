@@ -29,6 +29,10 @@ class CubReductionTestBase:
         if cupy.cuda.runtime.is_hip:
             if _environment.get_hipcc_path() is None:
                 pytest.skip('hipcc is not found')
+            if _environment._hipcc_include_probe() is None:
+                pytest.skip(
+                    'CUB block reductions need hipcc and a system C++ '
+                    'compiler')
 
         self.can_use = cupy._core._cub_reduction._can_use_cub_block_reduction
 
