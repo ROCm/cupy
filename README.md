@@ -1,7 +1,11 @@
-# Deprecation warning
+# AMD fork of CuPy
 
-> [!CAUTION]
-> This AMD fork only exists to push new commits to the [upstream repository](https://github.com/cupy/cupy). Please use the upstream repository for the latest AMD functionality and report any bugs there rather than on this fork.
+> [!NOTE]
+> AMD contributes ROCm support for CuPy to the [upstream repository](https://github.com/cupy/cupy), and upstream is where we want all of our changes to live. This fork is where we prepare those contributions before proposing them upstream.
+>
+> Upstream does not yet support ROCm on Windows or ship packages for current ROCm releases. Until it does, we publish CuPy builds for current ROCm releases, on Linux and Windows, on this fork's [releases page](https://github.com/ROCm/cupy/releases). They take ROCm from AMD's ROCm Python packages, so no system ROCm installation is needed. Please report problems with these builds in this fork's [issues](https://github.com/ROCm/cupy/issues).
+>
+> For everything else, please use upstream CuPy and report bugs there. Once upstream supports Windows and ships packages for current ROCm releases, these builds will no longer be needed and we will point users back to upstream's packages.
 
 ---
 
